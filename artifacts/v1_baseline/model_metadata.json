@@ -1,0 +1,135 @@
+{
+  "project": "WellScope - Lifestyle & Mental Well-Being Analytics",
+  "phase": "Phase 3",
+  "created_utc": "2026-12-04T11:08:57.243054+00:00",
+  "dataset_path": "data/raw/Student Depression Dataset.csv",
+  "dataset_sha256": "a3e159e246789be5a61dcc7b4290fbc238f0140f3d95727585af50a61fd35404",
+  "dataset_rows": 27901,
+  "target_column": "Depression",
+  "random_seed": 42,
+  "split_strategy": {
+    "train_rows": 17856,
+    "val_rows": 4464,
+    "test_rows": 5581,
+    "test_size": 0.2,
+    "val_size_within_dev": 0.2,
+    "cv_folds": 5
+  },
+  "track_a_primary": {
+    "selected_model": "LogisticRegression",
+    "raw_input_features": [
+      "Gender",
+      "Age",
+      "City",
+      "Academic Pressure",
+      "CGPA",
+      "Study Satisfaction",
+      "Sleep Duration",
+      "Dietary Habits",
+      "Degree",
+      "Work/Study Hours",
+      "Financial Stress",
+      "Family History of Mental Illness"
+    ],
+    "engineered_features": [
+      "Age",
+      "CGPA",
+      "Work/Study Hours",
+      "Academic Pressure",
+      "Study Satisfaction",
+      "Financial Stress",
+      "sleep_hours_approx",
+      "is_short_sleep",
+      "diet_quality_score",
+      "family_history_flag",
+      "combined_stress_index",
+      "pressure_satisfaction_gap",
+      "Gender",
+      "City",
+      "degree_tier"
+    ],
+    "preprocessed_feature_count": 50,
+    "best_params": {
+      "classifier__C": 0.05
+    },
+    "val_metrics": {
+      "model": "LogisticRegression (Tuned)",
+      "base_model": "LogisticRegression",
+      "cv_roc_auc": 0.8726970022922943,
+      "cv_roc_auc_std": 0.005764979083169037,
+      "train_roc_auc": 0.874184609021287,
+      "cv_f1": 0.8320503226356097,
+      "cv_recall": 0.8489570933986851,
+      "val_accuracy": 0.798163082437276,
+      "val_precision": 0.8136213841083852,
+      "val_recall": 0.8500382555470544,
+      "val_f1": 0.8314312441534144,
+      "val_roc_auc": 0.8760516139705122,
+      "val_pr_auc": 0.9049330137666738,
+      "search_time_sec": 9.447354199946858
+    },
+    "test_metrics": {
+      "accuracy": 0.7935853789643433,
+      "precision": 0.8093567251461988,
+      "recall": 0.847001223990208,
+      "f1": 0.8277511961722488,
+      "roc_auc": 0.8665299004456214,
+      "pr_auc": 0.8942248973888449,
+      "tn": 1661,
+      "fp": 652,
+      "fn": 500,
+      "tp": 2768
+    },
+    "artifact_path": "artifacts\\wellscope_track_a_model.joblib"
+  },
+  "track_b_benchmark": {
+    "selected_model": "LogisticRegression",
+    "raw_input_features": [
+      "Gender",
+      "Age",
+      "City",
+      "Academic Pressure",
+      "CGPA",
+      "Study Satisfaction",
+      "Sleep Duration",
+      "Dietary Habits",
+      "Degree",
+      "Have you ever had suicidal thoughts ?",
+      "Work/Study Hours",
+      "Financial Stress",
+      "Family History of Mental Illness"
+    ],
+    "best_params": {
+      "classifier__C": 0.01
+    },
+    "val_metrics": {
+      "model": "LogisticRegression (Tuned)",
+      "base_model": "LogisticRegression",
+      "cv_roc_auc": 0.9212948882132093,
+      "cv_roc_auc_std": 0.0030855249395655144,
+      "train_roc_auc": 0.922126390614159,
+      "cv_f1": 0.8722699430101116,
+      "cv_recall": 0.8884629730057503,
+      "val_accuracy": 0.8469982078853047,
+      "val_precision": 0.8527584947022288,
+      "val_recall": 0.8928844682478959,
+      "val_f1": 0.8723603064847693,
+      "val_roc_auc": 0.9234109472900598,
+      "val_pr_auc": 0.9433367622115957,
+      "search_time_sec": 7.100508100003935
+    },
+    "test_metrics": {
+      "accuracy": 0.8455473929403333,
+      "precision": 0.856973293768546,
+      "recall": 0.8837209302325582,
+      "f1": 0.8701416089183489,
+      "roc_auc": 0.9187432959680292,
+      "pr_auc": 0.9372868659713264,
+      "tn": 1831,
+      "fp": 482,
+      "fn": 380,
+      "tp": 2888
+    },
+    "artifact_path": "artifacts\\wellscope_track_b_benchmark.joblib"
+  }
+}
