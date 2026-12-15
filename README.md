@@ -137,12 +137,13 @@ Guide: [PRODUCTION_ML_GUIDE.md](docs/PRODUCTION_ML_GUIDE.md)
 
 ### Installation & Configuration
 ```bash
-git clone <your-repo-url>
+git clone https://github.com/Ashijain30/WellScope.git
 cd "WellScope project"
-pip install -r requirements.txt
-cp .env.example .env   # Configure POSTGRES_* or DATABASE_URL; set WELLSCOPE_API_URL for Streamlit
+pip install -r requirements.txt        # App runtime (FastAPI + Streamlit)
+# pip install -r requirements-dev.txt  # Optional: notebooks, MLflow, XGBoost & pytest
+cp .env.example .env                   # Configure POSTGRES_* or DATABASE_URL; set WELLSCOPE_API_URL for Streamlit
 ```
-Place `Student Depression Dataset.csv` in `data/raw/` (see [data/README.md](data/README.md)).
+Place `Student Depression Dataset.csv` in `data/raw/` (see [data/README.md](data/README.md)). For cloud deployment (Render + Managed PostgreSQL + Streamlit Community Cloud), see [DEPLOYMENT_GUIDE.md](docs/DEPLOYMENT_GUIDE.md).
 
 ### Run ML Tracking & Application Locally
 ```bash

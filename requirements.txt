@@ -1,19 +1,4 @@
-pandas
-numpy
-scipy
-matplotlib
-seaborn
-jupyter
-scikit-learn
-xgboost
-joblib
-mlflow
-fastapi
-uvicorn
-sqlalchemy
-psycopg2-binary
-python-dotenv
-httpx
-streamlit
-plotly
-pytest
+-r requirements-api.txt
+streamlit>=1.40,<2.0
+plotly>=5.20
+httpx>=0.27

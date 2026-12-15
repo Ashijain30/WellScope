@@ -107,8 +107,8 @@ def render(client: WellScopeAPIClient, metadata: dict) -> None:
             )
     except (APIConnectionError, APIResponseError):
         status_note = (
-            "The prediction service is currently offline. Start the backend service to submit new "
-            "snapshots or load saved history."
+            "The prediction service is currently unreachable or waking up from idle sleep. "
+            "Please wait a moment and refresh, or check that the backend service is running."
         )
 
     saved_count_val = (

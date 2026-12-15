@@ -2,10 +2,13 @@
 
 from contextlib import asynccontextmanager
 from datetime import datetime
+import logging
+import os
 import time
 from typing import Any, Literal
 
 from fastapi import Depends, FastAPI, HTTPException, Query, Request, status
+from fastapi.middleware.cors import CORSMiddleware
 import pandas as pd
 from pydantic import AliasChoices, BaseModel, ConfigDict, Field, field_validator
 from sqlalchemy import text
@@ -20,6 +23,21 @@ EDUCATIONAL_DISCLAIMER = (
     "Educational analytical output based on self-reported survey data; "
     "not intended for clinical diagnosis or medical advice."
 )
+DEFAULT_CORS_ORIGINS = [
+    "http://localhost:8501",
+    "http://127.0.0.1:8501",
+]
+logger = logging.getLogger(__name__)
+
+
+def get_cors_origins() -> list[str]:
+    """Resolve allowed CORS origins from WELLSCOPE_CORS_ORIGINS or safe local defaults."""
+    raw = os.getenv("WELLSCOPE_CORS_ORIGINS", "").strip()
+    if not raw:
+        return list(DEFAULT_CORS_ORIGINS)
+    if raw == "*":
+        return ["*"]
+    return [origin.strip().rstrip("/") for origin in raw.split(",") if origin.strip()]
 
 
 class WellbeingPredictionRequest(BaseModel):
@@ -235,7 +253,8 @@ async def lifespan(app: FastAPI):
         app.state.pipeline = pipeline
         app.state.metadata = metadata
     except Exception as exc:
-        app.state.load_error = str(exc)
+        logger.exception("Failed to load Track A model artifact on startup (%s).", type(exc).__name__)
+        app.state.load_error = "Saved model artifact is unavailable."
 
     app.state.db_engine = None
     app.state.session_factory = None
@@ -248,7 +267,8 @@ async def lifespan(app: FastAPI):
         app.state.session_factory = sessionmaker(bind=engine, autoflush=False, autocommit=False)
         app.state.db_connected = True
     except Exception as exc:
-        app.state.db_error = str(exc)
+        logger.warning("Database connection unavailable during startup (%s).", type(exc).__name__)
+        app.state.db_error = "Database connection is not configured or unavailable."
 
     try:
         yield
@@ -265,6 +285,16 @@ app = FastAPI(
     ),
     version="2.0.0",
     lifespan=lifespan,
+)
+
+cors_origin_regex = os.getenv("WELLSCOPE_CORS_ORIGIN_REGEX", r"https://.*\.streamlit\.app").strip() or None
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=get_cors_origins(),
+    allow_origin_regex=cors_origin_regex,
+    allow_credentials=False,
+    allow_methods=["GET", "POST", "OPTIONS"],
+    allow_headers=["*"],
 )
 
 
@@ -371,9 +401,10 @@ def predict(
         db.refresh(record)
     except Exception as exc:
         db.rollback()
+        logger.warning("Failed to persist prediction record (%s).", type(exc).__name__)
         raise HTTPException(
             status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
-            detail=f"Failed to persist prediction record to database: {exc}",
+            detail="Failed to persist prediction record to database.",
         ) from exc
 
     return WellbeingPredictionResponse(

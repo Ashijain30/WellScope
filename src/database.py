@@ -55,8 +55,13 @@ def _parse_database_url(raw_url: str) -> URL:
         raise ValueError("Invalid DATABASE_URL format: missing '://' scheme separator.")
 
     scheme, rest = raw_url.split("://", 1)
+    scheme = scheme.strip()
     if not scheme or any(ch.isspace() for ch in scheme):
         raise ValueError("Invalid DATABASE_URL format: invalid scheme/driver.")
+
+    # Managed PostgreSQL providers (Render, Neon) often issue postgres:// or postgresql:// URIs.
+    if scheme in {"postgres", "postgresql"}:
+        scheme = "postgresql+psycopg2"
 
     if scheme.startswith("sqlite"):
         try:
@@ -161,6 +166,9 @@ def get_database_url(reload_env: bool = False) -> URL:
     if not (1 <= port <= 65535):
         raise ValueError(f"Invalid POSTGRES_PORT {port}: must be between 1 and 65535.")
 
+    sslmode = os.getenv("POSTGRES_SSLMODE", "").strip()
+    query = {"sslmode": sslmode} if sslmode else None
+
     return URL.create(
         drivername="postgresql+psycopg2",
         username=username,
@@ -168,6 +176,7 @@ def get_database_url(reload_env: bool = False) -> URL:
         host=host,
         port=port,
         database=database,
+        query=query,
     )
 
 

@@ -10,6 +10,7 @@ import httpx
 PROJECT_ROOT = Path(__file__).resolve().parent.parent
 MODEL_METADATA_PATH = PROJECT_ROOT / "artifacts" / "model_metadata.json"
 DEFAULT_API_URL = "http://127.0.0.1:8000"
+DEFAULT_API_TIMEOUT = 45.0
 
 
 class APIConnectionError(Exception):
@@ -25,11 +26,44 @@ class APIResponseError(Exception):
         super().__init__(f"HTTP {status_code}: {detail}")
 
 
+def _read_streamlit_secret(key: str) -> str | None:
+    """Safely read an optional setting from Streamlit secrets when running in Streamlit Cloud."""
+    try:
+        import streamlit as st
+
+        secrets = st.secrets
+        if key in secrets:
+            value = secrets[key]
+            return str(value).strip() if value is not None else None
+        general = secrets.get("general") if hasattr(secrets, "get") else None
+        if isinstance(general, dict) and key in general:
+            value = general[key]
+            return str(value).strip() if value is not None else None
+    except Exception:
+        return None
+    return None
+
+
 def get_api_base_url() -> str:
-    """Resolve FastAPI base URL from WELLSCOPE_API_URL environment variable."""
+    """Resolve FastAPI base URL from WELLSCOPE_API_URL env var or Streamlit secrets."""
     load_dotenv(dotenv_path=PROJECT_ROOT / ".env", override=False)
-    url = os.getenv("WELLSCOPE_API_URL", DEFAULT_API_URL).strip()
-    return (url or DEFAULT_API_URL).rstrip("/")
+    env_url = os.getenv("WELLSCOPE_API_URL", "").strip()
+    secret_url = None if env_url else (_read_streamlit_secret("WELLSCOPE_API_URL") or "")
+    url = env_url or secret_url or DEFAULT_API_URL
+    return url.rstrip("/")
+
+
+def get_api_timeout(default: float = DEFAULT_API_TIMEOUT) -> float:
+    """Resolve HTTP timeout seconds (handles Render free-tier cold starts cleanly)."""
+    load_dotenv(dotenv_path=PROJECT_ROOT / ".env", override=False)
+    raw = os.getenv("WELLSCOPE_API_TIMEOUT", "").strip() or (_read_streamlit_secret("WELLSCOPE_API_TIMEOUT") or "")
+    if not raw:
+        return default
+    try:
+        parsed = float(raw)
+        return parsed if parsed > 0 else default
+    except ValueError:
+        return default
 
 
 def load_model_metadata(metadata_path: Path = MODEL_METADATA_PATH) -> dict:
@@ -46,25 +80,36 @@ class WellScopeAPIClient:
     def __init__(
         self,
         base_url: str | None = None,
-        timeout: float = 10.0,
+        timeout: float | None = None,
         transport: httpx.BaseTransport | None = None,
     ):
         self.base_url = (base_url or get_api_base_url()).rstrip("/")
-        self.timeout = timeout
+        self.timeout = get_api_timeout() if timeout is None else float(timeout)
         self.transport = transport
 
     def _request(self, method: str, path: str, **kwargs) -> dict:
         url = f"{self.base_url}{path}"
+        is_local = "127.0.0.1" in self.base_url or "localhost" in self.base_url
         try:
             with httpx.Client(timeout=self.timeout, transport=self.transport) as client:
                 response = client.request(method, url, **kwargs)
         except httpx.TimeoutException as exc:
+            hint = (
+                "Ensure the API server is running."
+                if is_local
+                else "The hosted backend may be waking up from idle sleep; please retry in ~30-60 seconds."
+            )
             raise APIConnectionError(
-                f"Timed out connecting to FastAPI at {self.base_url}. Ensure the API server is running."
+                f"Timed out connecting to FastAPI at {self.base_url}. {hint}"
             ) from exc
         except httpx.RequestError as exc:
+            hint = (
+                "Start it with 'python -m uvicorn src.api:app --reload'."
+                if is_local
+                else "The backend service may be temporarily unavailable or starting up; please retry shortly."
+            )
             raise APIConnectionError(
-                f"Cannot connect to FastAPI at {self.base_url}. Start it with 'python -m uvicorn src.api:app --reload'."
+                f"Cannot connect to FastAPI at {self.base_url}. {hint}"
             ) from exc
 
         if response.status_code >= 400:
